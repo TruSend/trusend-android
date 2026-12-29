@@ -1,0 +1,18 @@
+[versions]
+agp = "9.5.3"
+# Must equal the Kotlin built into AGP.
+kotlin = "2.2.10"
+coroutines = "1.11.0"
+okhttp = "5.5.1"
+
+[libraries]
+coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
+androidx-fragment = { module = "androidx.fragment:fragment", version = "1.9.2" }
+# About a year old on purpose: a newer one would make every host app on an older Compose upgrade.
+compose-foundation = { module = "androidx.compose.foundation:foundation", version = "1.10.6" }
+
+[plugins]
+android-library = { id = "com.android.library", version.ref = "agp" }
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
