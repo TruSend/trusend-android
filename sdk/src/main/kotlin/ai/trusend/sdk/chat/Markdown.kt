@@ -44,7 +44,7 @@ internal object Markdown {
                 inCode = !inCode
                 continue
             }
-            val item = if (inCode) null else bullet.find(line) ?: number.find(line)
+            val item = if (inCode || blocks.size >= MAX_ROWS) null else bullet.find(line) ?: number.find(line)
             if (item != null) {
                 flush()
                 val marker = item.value.trim().let { if (it.first().isDigit()) it else "•" }
@@ -254,6 +254,9 @@ internal object Markdown {
          */
         private fun exposeTargets() {
             var end = links.size
+            // The word the last link stood in, read once for all the links in it: it may be as long as the message.
+            var word = end..<end
+            var named = LinkLabel.Named("")
             while (end > 0) {
                 if (links[end - 1] == null) {
                     end -= 1
@@ -264,17 +267,23 @@ internal object Markdown {
                 val urls = links.subList(start, end).filterNotNull().distinct()
                 // Checked alone, then with the plain text that touches it: a name may be finished outside the link.
                 var place = end
-                val note = LinkLabel.disguise(text.substring(start, end), urls) ?: run {
-                    var first = start
-                    while (first > 0 && !text[first - 1].isWhitespace()) first -= 1
-                    while (place < text.length && !text[place].isWhitespace()) place += 1
-                    LinkLabel.disguise(text.substring(first, place), urls)
+                val note = LinkLabel.disguise(LinkLabel.Named(text.substring(start, end)), urls) ?: run {
+                    if (start < word.first) {
+                        var first = start
+                        while (first > 0 && !text[first - 1].isWhitespace()) first -= 1
+                        while (place < text.length && !text[place].isWhitespace()) place += 1
+                        word = first..<place
+                        named = LinkLabel.Named(text.substring(first, place))
+                    }
+                    place = word.last + 1
+                    LinkLabel.disguise(named, urls)
                 }
                 if (note != null) {
                     val (style, link) = styles[end - 1] to links[end - 1]
                     text.insert(place, note)
                     styles.addAll(place, note.map { style })
                     links.addAll(place, note.map { link })
+                    if (place <= word.last) word = word.first..word.last + note.length
                 }
                 end = start
             }
@@ -304,6 +313,9 @@ internal object Markdown {
     }
 
     private const val MAX_DEPTH = 8
+
+    /** Each item of a list is a row on the screen. After these the rest stays one text, as written. */
+    private const val MAX_ROWS = 500
     private const val BOLD = 1
     private const val ITALIC = 2
     private const val CODE = 4

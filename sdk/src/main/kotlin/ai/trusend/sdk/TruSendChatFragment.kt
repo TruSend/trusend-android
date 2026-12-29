@@ -47,7 +47,10 @@ public class TruSendChatFragment : Fragment() {
     private var isStarted = false
     private var isShown = false
 
-    private val camera = registerForActivityResult(TakePhoto()) { taken -> if (taken) session?.attach(listOf(Unit)) { attachments.fromCamera() } }
+    private val camera = registerForActivityResult(TakePhoto()) { taken ->
+        // The visitor left while the camera was open: the photo is theirs, and the place where it was taken is in it.
+        if (taken && session?.attach(listOf(Unit)) { attachments.fromCamera() } == false) attachments.cameraFile().delete()
+    }
     private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) takePhoto() else session?.run { notice = l10n.text("sdk.attach.cameraDenied") }
     }

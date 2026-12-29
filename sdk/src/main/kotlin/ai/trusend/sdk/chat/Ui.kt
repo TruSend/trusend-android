@@ -219,7 +219,7 @@ internal fun TextButton(
                 Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
             ) {
                 if (busy) Spinner(14.dp, ink) else if (icon != null) Icon(icon, 14.dp, ink)
-                Label(text, Modifier.weight(1f, fill = false).then(if (spoken == null) Modifier else Modifier.clearAndSetSemantics { }), color = ink, weight = FontWeight.Medium, align = TextAlign.Center)
+                Label(text, Modifier.weight(1f, fill = false).then(if (spoken == null) Modifier else Modifier.clearAndSetSemantics { }), color = ink, weight = FontWeight.Medium, align = TextAlign.Center, lines = 5)
                 if (isLink) Icon(Icons.Open, 14.dp, ink)
             }
         }

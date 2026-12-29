@@ -3,6 +3,7 @@ package ai.trusend.sdk.auth
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import java.io.File
+import java.io.IOException
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -47,6 +48,9 @@ internal class KeystoreStore(private val directory: File) : Store {
         }
         try {
             write(file, value)
+        } catch (_: IOException) {
+            // No space, for instance. The key is fine, and everything else that is stored needs it.
+            file.delete()
         } catch (_: Exception) {
             // A damaged key would refuse forever: once more with a new one. What the old one protected is unreadable.
             try {

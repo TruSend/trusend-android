@@ -18,7 +18,7 @@ internal object LinkLabel {
 
     private fun bare(host: String): String = host.removePrefix("www.")
 
-    private fun ascii(host: String): String = try {
+    private fun ascii(host: String): String = if (host.all { it < '\u0080' }) host else try {
         IDN.toASCII(host)
     } catch (_: RuntimeException) {
         host
@@ -28,6 +28,13 @@ internal object LinkLabel {
         URLDecoder.decode(text.replace("+", "%2B"), "UTF-8")
     } catch (_: IllegalArgumentException) {
         text
+    }
+
+    /** The text of a link and the sites it names. */
+    class Named(label: String) {
+        /** Invisible characters split a name without changing how it reads: the text is checked without them. */
+        val seen = label.filter { Character.getType(it) != Character.FORMAT.toInt() }
+        val sites by lazy { site.findAll(seen).map { bare(ascii(it.value.lowercase(Locale.ROOT))) }.distinct().toList() }
     }
 
     /** Where an address leads: how to show it, and its sites. A phone has none, a letter may go to several mailboxes. */
@@ -54,21 +61,18 @@ internal object LinkLabel {
      * when the text is honest or names none. Several addresses: links that stand side by side read as one text. A phone
      * or a mailbox behind the name of a site is shown whole, unless the text already has it.
      */
-    fun disguise(label: String, urls: List<String>): String? {
-        // Invisible characters split a name without changing how it reads: the text is checked without them.
-        val seen = label.filter { Character.getType(it) != Character.FORMAT.toInt() }
-        val real = urls.mapNotNull(::target).filter { it.isWeb || it.shown !in seen }
+    fun disguise(label: Named, urls: List<String>): String? {
+        val real = urls.mapNotNull(::target).filter { it.isWeb || it.shown !in label.seen }
         if (real.isEmpty()) return null
-        val named = site.findAll(seen).map { bare(ascii(it.value.lowercase(Locale.ROOT))) }.toList()
         // A page of the same site under another subdomain is not a disguise.
         fun same(one: String, other: String) = one == other || one.endsWith(".$other") || other.endsWith(".$one")
-        val foreign = named.any { name -> real.any { it.sites.isEmpty() || it.sites.any { site -> !same(name, site) } } }
+        val foreign = label.sites.any { name -> real.any { it.sites.isEmpty() || it.sites.any { site -> !same(name, site) } } }
         val hidden = urls.any { url -> url.toHttpUrlOrNull()?.let { it.username.isNotEmpty() || it.password.isNotEmpty() } == true }
         return if (foreign || hidden) real.map { it.shown }.distinct().joinToString(", ", " (", ")") else null
     }
 
     fun honest(label: String, url: String?): String {
         val plain = label.filterNot(::turnsText)
-        return plain + (url?.let { disguise(plain, listOf(it)) } ?: "")
+        return plain + (url?.let { disguise(Named(plain), listOf(it)) } ?: "")
     }
 }

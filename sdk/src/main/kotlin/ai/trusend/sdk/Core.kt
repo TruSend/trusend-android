@@ -318,6 +318,7 @@ internal class Core(
             withContext(serial) {
                 when {
                     device.isRemovalPending -> "the previous visitor's logout has not reached the server"
+                    push is PushPayload.Message && !device.isRegistered -> "it is for a visitor who has left"
                     !received.insert(push.id) -> "a repeat"
                     else -> ""
                 }
@@ -513,9 +514,12 @@ internal class Core(
             if (consent == null) consent = answer
             if (this@Core.sound == null && sound != null) this@Core.sound = sound == "true"
             if (!this@Core.translation.asked) this@Core.translation = TranslationState(translation)
-            this@Core.verdicts = AnswerVerdicts(verdicts)
-            if (inChatAt == null) inChatAt = inChat?.toLongOrNull()
-            hadConversation = hadConversation || hasTalked
+            // After a logout these are the traces of the previous person.
+            if (departures == 0) {
+                this@Core.verdicts = AnswerVerdicts(verdicts)
+                if (inChatAt == null) inChatAt = inChat?.toLongOrNull()
+                hadConversation = hadConversation || hasTalked
+            }
             triggers.restore(shown)
             // A chat opened before the answer was known has not asked for them.
             if (visibleChats > 0) triggers.load()

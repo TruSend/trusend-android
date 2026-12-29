@@ -24,7 +24,7 @@ import okhttp3.Request
  */
 internal object Images {
     /** What the own viewer shows. */
-    val EXTENSIONS = setOf("jpg", "jpeg", "png", "gif", "webp", "bmp", "heic", "heif")
+    private val EXTENSIONS = setOf("jpg", "jpeg", "png", "gif", "webp", "bmp", "heic", "heif")
 
     /** A phone photo is 12 to 48 megapixels and a few megabytes. */
     private const val MAX_BYTES = 32L shl 20
@@ -43,6 +43,9 @@ internal object Images {
     @Volatile
     private var generation = 0
 
+    /** Whether the own viewer opens it; the rest goes to other apps. */
+    fun shows(file: File): Boolean = file.extension.lowercase() in EXTENSIONS && file.length() <= MAX_BYTES
+
     fun cached(url: String): Bitmap? = memory.get(url)
 
     fun clear() {
@@ -56,7 +59,7 @@ internal object Images {
         val started = generation
         val picture = runInterruptible(Dispatchers.IO) {
             try {
-                (if (url.startsWith("file:")) File(url.removePrefix("file:")).readBytes() else download(url))?.let { decode(it, SIDE) }
+                (if (url.startsWith("file:")) File(url.removePrefix("file:")).takeIf { it.length() <= MAX_BYTES }?.readBytes() else download(url))?.let { decode(it, SIDE) }
             } catch (_: IOException) {
                 null
             } catch (_: OutOfMemoryError) {

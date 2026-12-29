@@ -335,31 +335,32 @@ private fun Feed(session: ChatSession, host: ChatHost) {
         if (target.mark) marked = target.key
     }
 
+    val ink = LocalLook.current.palette.ink
     LazyColumn(Modifier.fillMaxSize().semantics { contentDescription = session.l10n.text("aria.message_list") }, list, PaddingValues(top = if (session.config.aiEnabled) 40.dp else 12.dp, bottom = 12.dp), reverseLayout = true) {
         itemsIndexed(rows, key = { _, row -> row.key }, contentType = { _, row -> row::class }) { index, row ->
             val above = rows.getOrNull(index + 1)
             val below = rows.getOrNull(index - 1)
             // Rows that were there when the feed was drawn do not appear one by one.
             val motion = if (LocalStill.current || !session.isSettled) Modifier else Modifier.animateItem(fadeInSpec = tween(Motion.SETTLE), placementSpec = tween(Motion.SETTLE), fadeOutSpec = tween(Motion.QUICK))
-            Box(motion.fillMaxWidth()) {
-                if (marked == row.key) Mark(Modifier.matchParentSize()) { marked = null }
+            val flash = if (marked == row.key) rememberFlash { marked = null } else null
+            // Drawn and not laid out: a view of the row's size may be too tall for the layout.
+            Box(motion.fillMaxWidth().drawBehind { if (flash != null) drawRect(ink.copy(alpha = flash.value)) }) {
                 RowView(row, above, below, session, host)
             }
         }
     }
 }
 
-/** The row the person jumped to lights up for a moment. */
+/** The row the person jumped to lights up for a moment: how strongly, in time. */
 @Composable
-private fun Mark(modifier: Modifier, onEnd: () -> Unit) {
-    val ink = LocalLook.current.palette.ink
+private fun rememberFlash(onEnd: () -> Unit): Animatable<Float, *> {
     val shade = remember { Animatable(0.08f) }
     LaunchedEffect(Unit) {
         delay(300)
         shade.animateTo(0f, tween(1_200))
         onEnd()
     }
-    Box(modifier.drawBehind { drawRect(ink.copy(alpha = shade.value)) })
+    return shade
 }
 
 private fun isOwn(row: ChatRow?): Boolean = row is ChatRow.Outgoing || row is ChatRow.Upload || (row as? ChatRow.Message)?.message?.isOwn == true

@@ -10,6 +10,7 @@ import ai.trusend.sdk.chat.Icon
 import ai.trusend.sdk.chat.IconButton
 import ai.trusend.sdk.chat.Icons
 import ai.trusend.sdk.chat.Label
+import ai.trusend.sdk.chat.LinkLabel
 import ai.trusend.sdk.chat.LocalFormats
 import ai.trusend.sdk.chat.LocalLook
 import ai.trusend.sdk.chat.Markdown
@@ -220,7 +221,7 @@ private fun Starters(session: HomeSession, host: ScreenHost) {
     Card(starters.map { starter ->
         {
             val link = starter.action as? Starter.Action.Link
-            LinkRow(starter.text, weight = FontWeight.Normal, sign = if (link == null) Icons.Forward else Icons.Open, isBusy = session.opening == starter) {
+            LinkRow(LinkLabel.honest(starter.text, link?.url), weight = FontWeight.Normal, sign = if (link == null) Icons.Forward else Icons.Open, isBusy = session.opening == starter) {
                 if (link == null) session.open(starter) else host.open(link.url)
             }
         }

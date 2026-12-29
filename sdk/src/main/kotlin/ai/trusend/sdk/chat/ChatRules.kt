@@ -307,14 +307,13 @@ internal object Slate {
             is JSONObject -> node.opt("text") as? String ?: text(node.opt("children"))
             else -> ""
         }
-        val root = try {
-            JSONTokener(json).nextValue() as? JSONArray
+        return try {
+            (JSONTokener(json).nextValue() as? JSONArray)?.let { root -> List(root.length(), root::opt).joinToString("\n\n", transform = ::text) }
         } catch (_: JSONException) {
             null
         } catch (_: StackOverflowError) {
             null
-        } ?: return json
-        return List(root.length(), root::opt).joinToString("\n\n", transform = ::text)
+        } ?: json
     }
 }
 

@@ -91,7 +91,7 @@ internal class ChatActions(private val session: ChatSession) {
             try {
                 // The tapped file first: without it there is nothing to open, whatever the rest of the album gives.
                 val tapped = media.file(ids[index]) ?: return@run null
-                if (media.info(ids[index])?.isImage != true || tapped.extension.lowercase() !in Images.EXTENSIONS) return@run listOf(tapped) to tapped
+                if (media.info(ids[index])?.isImage != true || !Images.shows(tapped)) return@run listOf(tapped) to tapped
                 ids.mapNotNull { id -> if (id == ids[index]) tapped else media.file(id)?.takeIf { media.info(id)?.isImage == true } } to tapped
             } finally {
                 media.opening = null
@@ -99,12 +99,11 @@ internal class ChatActions(private val session: ChatSession) {
         }) { found ->
             if (found == null) return@run Unit.also { session.notice = session.l10n.text("message.downloadFailed") }
             val (files, tapped) = found
-            val extension = tapped.extension.lowercase()
             when {
-                extension in Images.EXTENSIONS -> session.sheet = Sheet.Photos(files, files.indexOf(tapped))
+                Images.shows(tapped) -> session.sheet = Sheet.Photos(files, files.indexOf(tapped))
                 // Only the types a visitor could send themselves are opened; a file the server names otherwise (HTML, SVG)
                 // is offered to other apps.
-                extension in UploadRules.openable -> host.view(tapped)
+                tapped.extension.lowercase() in UploadRules.openable -> host.view(tapped)
                 else -> host.share(tapped)
             }
         }

@@ -3,7 +3,8 @@ agp = "9.5.3"
 # Must equal the Kotlin built into AGP.
 kotlin = "2.2.10"
 coroutines = "1.11.0"
-okhttp = "5.5.1"
+# About a year old on purpose, like Compose below: from 5.4 on it makes the host app compile against Android 16 or 17.
+okhttp = "5.3.2"
 
 [libraries]
 coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }

@@ -215,12 +215,13 @@ private fun BubbleWithMenu(display: MessageDisplay, session: ChatSession, host: 
         Delivery.FAILED -> "message.notSent"
         null -> null
     }?.let { l10n.text(it) }
+    val plain = remember(display.text) { Markdown.plain(display.text) }
     // TalkBack reads a message as a whole: who, what, when and in which state. The text comes from here and not from the
     // bubble: of a long answer TalkBack would read only the part that is on the screen.
     val spoken = listOfNotNull(
         if (display.isOwn) l10n.text("aria.your_message") else display.sender.ifEmpty { l10n.text("aria.message_from_support") },
         l10n.text("ai.answer.label").takeIf { display.isAi },
-        if (display.isTyping) l10n.text("agent.typing") else Markdown.plain(display.text),
+        if (display.isTyping) l10n.text("agent.typing") else plain,
         l10n.text("reply.attachment").takeIf { display.media.isNotEmpty() }, display.time, state,
     ).filter { it.isNotEmpty() }.joinToString(", ")
     val links = remember(display.text) { Markdown.links(display.text) }

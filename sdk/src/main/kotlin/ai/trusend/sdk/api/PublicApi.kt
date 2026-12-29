@@ -214,7 +214,7 @@ internal class PublicApi(private val client: Call.Factory, private val origin: S
                             200 -> frames(it.body.source()) { frame -> trySend(frame) }
                             401 -> return@use ApiException.Refused(401, null, null)
                             // The refusal is a frame too; the limit by address comes without a body.
-                            else -> trySend(parseObject(it.body.source().readUtf8())?.let(AnswerFrame::from) ?: AnswerFrame.Error("http_${it.code}", it.code == 429 || it.code >= 500))
+                            else -> trySend(parseObject(start(it.body.source()))?.let(AnswerFrame::from) ?: AnswerFrame.Error("http_${it.code}", it.code == 429 || it.code >= 500))
                         }
                         null
                     }
@@ -226,6 +226,12 @@ internal class PublicApi(private val client: Call.Factory, private val origin: S
         })
         awaitClose { call.cancel() }
     }.buffer(Channel.UNLIMITED)
+
+    /** A refusal is short: a longer body is not one. */
+    private fun start(source: BufferedSource): String {
+        source.request(MAX_REFUSAL)
+        return source.buffer.readUtf8(minOf(source.buffer.size, MAX_REFUSAL))
+    }
 
     private fun frames(source: BufferedSource, onFrame: (AnswerFrame) -> Unit) {
         while (true) {
@@ -280,6 +286,7 @@ internal class PublicApi(private val client: Call.Factory, private val origin: S
     companion object {
         const val PRODUCTION = "https://api.trusend.ai"
         private const val MAX_BODY = 2L shl 20
+        private const val MAX_REFUSAL = 4096L
         private val JSON = "application/json".toMediaType()
         private const val EVENTS = "text/event-stream"
 

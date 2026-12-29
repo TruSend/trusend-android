@@ -28,6 +28,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /** What the screen draws, a new one on every change. */
@@ -211,6 +212,7 @@ internal class ChatSession(
         }
         replyTo = null
         notice = null
+        announcement = ""
         forms.clear()
         media.clear()
         actions.clear()
@@ -651,10 +653,14 @@ internal class ChatSession(
         picksFor = epoch
     }
 
-    /** Each file joins as soon as it is ready. */
-    fun <T> attach(picked: List<T>, prepare: suspend (T) -> Picked?) {
+    /**
+     * Each file joins as soon as it is ready.
+     *
+     * @return `false`: they were chosen by a visitor who has left.
+     */
+    fun <T> attach(picked: List<T>, prepare: suspend (T) -> Picked?): Boolean {
         val started = picksFor ?: epoch
-        if (started != epoch) return
+        if (started != epoch) return false
         notice = null
         scope.launch {
             for (source in picked) {
@@ -664,11 +670,13 @@ internal class ChatSession(
                 } finally {
                     preparing -= 1
                 }
-                if (started != epoch) return@launch // the folder has been emptied, the file is gone
+                // The folder was emptied at the logout, and this one came after.
+                if (started != epoch) return@launch withContext(Dispatchers.IO) { result?.file?.delete() }
                 val refusal = result?.problem ?: "attachment.error.tooMany".takeIf { result?.file != null && pending.size >= UploadRules.MAX_COUNT }
                 if (refusal != null) notice = l10n.text(refusal) else result?.file?.let { pending = pending + it }
             }
         }
+        return true
     }
 
     fun detach(file: Attachment) {

@@ -76,6 +76,13 @@ internal class PushDevice(
     @get:Synchronized
     val isRemovalPending: Boolean get() = known.any { it != current?.id }
 
+    /**
+     * Without an installation no reply can be for whoever is here: it was sent to a visitor who left and waited for the
+     * network. The installation is written down before the server learns of it, so a live one is never missed.
+     */
+    @get:Synchronized
+    val isRegistered: Boolean get() = current != null
+
     @Synchronized
     fun visitorChanged() {
         epoch += 1

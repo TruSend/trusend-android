@@ -3,15 +3,44 @@
 Customer support chat for Android apps: the TruSend AI agent and your team in one conversation. The
 interface is native, not a web view.
 
-> **In development.** The home screen, conversations, Help Center, chat, proactive messages, cart and push
-> notifications are written. Nothing is published to Maven Central yet.
-
 - Android 7.0 (API 24) or later
+- Your app compiles against Android 15 (API 35) or later and is built with Kotlin 2.1 or later
 - Dependencies: AndroidX with Jetpack Compose, kotlinx.coroutines and OkHttp. No Firebase: for push
   notifications the SDK takes the token from your app
 - 30 interface languages
 - The only permission in the manifest is `INTERNET`: photos are taken by the system camera app and picked
   in the system picker
+
+## Installation
+
+The package is not on Maven Central yet. Until it is, build a release from its source, with JDK 17 and the
+Android SDK:
+
+```bash
+git clone --depth 1 --branch 0.1.0 https://github.com/TruSend/trusend-android
+cd trusend-android
+./gradlew :sdk:publishToMavenLocal
+```
+
+Then in your app:
+
+```kotlin
+// settings.gradle.kts
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        mavenLocal { content { includeGroup("ai.trusend") } }
+    }
+}
+
+// build.gradle.kts of the app module
+dependencies {
+    implementation("ai.trusend:sdk:0.1.0")
+}
+```
+
+The rules for R8 are inside the package.
 
 ## Before you start
 
@@ -25,6 +54,9 @@ interface is native, not a web view.
 **A build with another application ID is another app.** With `applicationIdSuffix = ".debug"` the host is
 `com.acme.shop.debug.apps.trusend.ai`, and the server refuses it until you allow it too. Product
 flavors with their own application ID work the same way.
+
+**The mobile SDK is part of the paid plans.** On an organization without one the chat does not open, and the
+log says `the server refused this client (PLAN)`.
 
 ## Quick start
 
@@ -125,6 +157,9 @@ Without consent the visitor ID is not written to the device, and the visitor sta
 every app relaunch. With consent the SDK keeps it, encrypted with a key from the Android Keystore, in a
 folder that Android does not include in backups. The decision itself is kept in the same way. An app restored on another
 device starts as a new install. Tokens are never written to the device.
+
+If consent is enabled for your organization in the TruSend Portal, the decision is also recorded in its consent
+log, so `setConsent` may use the network before the chat is opened.
 
 ## Proactive messages
 
@@ -270,6 +305,12 @@ The log never contains tokens, message text, email addresses, cart or installati
 Allow the host `ai.trusend.example.apps.trusend.ai` first. The example has no Firebase, so it receives no
 notifications; the number on its button is `TruSend.unreadCount`.
 
+## Versions
+
+The package follows semantic versioning; until 1.0 a minor version may change the API. An update reaches your
+users only when you ship a new version of your app, so [CHANGELOG.md](CHANGELOG.md) marks the fixes worth
+taking soon.
+
 ## License
 
-MIT
+MIT, see [LICENSE](LICENSE).

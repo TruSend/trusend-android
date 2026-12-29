@@ -202,7 +202,7 @@ private fun TileScope.ProductTile(product: ActionCard.Product, message: ChatMess
                 Picture(product.imageUrl, null, Modifier.matchParentSize().alpha(if (isSoldOut) 0.5f else 1f), ContentScale.Fit)
                 if (isSoldOut) Pill(l10n.text("chat.products.soldOut"), palette.mutedInk, modifier = Modifier.padding(6.dp))
             }
-            Label(product.title, Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp), weight = FontWeight.Medium, lines = 3)
+            Label(LinkLabel.honest(product.title, product.url), Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp), weight = FontWeight.Medium, lines = 3)
         }
         Column(Modifier.weight(1f).padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 4.dp), Arrangement.spacedBy(2.dp)) {
             if (product.variantTitle != null) Label(product.variantTitle, size = 12.sp, color = palette.mutedInk, lines = 1)
@@ -297,7 +297,7 @@ private fun OrderView(order: ActionCard.Order, host: ChatHost) {
     if (tracked.isNotEmpty() || arrival != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         for (parcel in tracked) {
             // With several parcels the button is named after the carrier.
-            val name = if (tracked.size > 1) parcel.carrier ?: parcel.trackingNumber else null
+            val name = if (tracked.size > 1) (parcel.carrier ?: parcel.trackingNumber)?.let { LinkLabel.honest(it, parcel.trackingUrl) } else null
             TextButton(listOfNotNull(l10n.text("chat.order.track"), name).joinToString(" · "), kind = ButtonKind.TONAL, capsule = true, isLink = true) { host.open(parcel.trackingUrl.orEmpty()) }
         }
         if (arrival != null) Label(l10n.text("chat.order.eta", formats.arrival(arrival)), size = 12.sp, color = palette.mutedInk)
