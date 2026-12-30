@@ -24,8 +24,16 @@ import kotlinx.coroutines.runBlocking
  *   dashboard: the device languages, unless a fixed one is chosen there.
  * @property notificationIcon The small icon of notifications, a white shape on a transparent background. `null` is a
  *   speech bubble.
+ * @property theme Light or dark whatever the dashboard and the device say. [TruSendTheme.SYSTEM] leaves it to the
+ *   dashboard, and with "system" chosen there, to the device.
  */
-public class TruSendOptions(public val locale: String? = null, @param:DrawableRes @get:DrawableRes public val notificationIcon: Int? = null)
+public class TruSendOptions(
+    public val locale: String? = null,
+    @param:DrawableRes @get:DrawableRes public val notificationIcon: Int? = null,
+    public val theme: TruSendTheme = TruSendTheme.SYSTEM,
+)
+
+public enum class TruSendTheme { SYSTEM, LIGHT, DARK }
 
 public enum class LogLevel { OFF, ERROR, INFO, DEBUG }
 
@@ -158,8 +166,8 @@ public object TruSend {
     public fun setShopifyCart(cartId: String?): Unit = configured("setShopifyCart") { it.setShopifyCart(cartId) }
 
     /**
-     * Opens the home screen over [activity], or the conversation left less than 30 minutes ago if there is consent to
-     * storage. If the server refused this client (the SDK version is disabled, or the SDK is not on the plan), nothing
+     * Opens the home screen over [activity], or the chat for a visitor who closed it in a conversation less than 30 minutes
+     * ago. If the server refused this client (the SDK version is disabled, or the SDK is not on the plan), nothing
      * opens and the reason goes to the log.
      */
     public fun present(activity: Activity): Unit = configured("present") { core ->

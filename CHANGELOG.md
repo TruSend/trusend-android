@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2
+
+- `TruSendOptions(theme = …)` shows the chat light or dark whatever the TruSend Portal and the device say
+- Files and instructions for React Native and Flutter apps
+- Answers for the data safety form of Google Play, and what the SDK sends and keeps
+- The package has its documentation and everything else Maven Central asks for
+
 ## 0.1.1
 
 - The real address of a link whose name points to another site stands on a line of its own under the

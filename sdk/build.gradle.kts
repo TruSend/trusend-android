@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "ai.trusend"
-version = "0.1.1"
+version = "0.1.2"
 
 android {
     namespace = "ai.trusend.sdk"
@@ -20,7 +20,10 @@ android {
     }
 
     buildFeatures.compose = true
-    publishing.singleVariant("release") { withSourcesJar() }
+    publishing.singleVariant("release") {
+        withSourcesJar()
+        withJavadocJar()
+    }
 
     // The first does not finish on this Compose code (more than 10 minutes, no result). The others ask for newer versions:
     // these are held on purpose, see libs.versions.toml.
@@ -49,6 +52,10 @@ publishing.publications.register<MavenPublication>("release") {
         url = "https://github.com/TruSend/trusend-android"
         licenses { license { name = "MIT"; url = "https://opensource.org/license/mit" } }
         developers { developer { name = "TruSend"; url = "https://trusend.ai" } }
-        scm { url = "https://github.com/TruSend/trusend-android" }
+        scm {
+            url = "https://github.com/TruSend/trusend-android"
+            connection = "scm:git:https://github.com/TruSend/trusend-android.git"
+            developerConnection = "scm:git:ssh://git@github.com/TruSend/trusend-android.git"
+        }
     }
 }

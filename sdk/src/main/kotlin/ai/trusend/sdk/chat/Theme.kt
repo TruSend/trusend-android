@@ -1,10 +1,12 @@
 package ai.trusend.sdk.chat
 
 import ai.trusend.sdk.L10n
+import ai.trusend.sdk.TruSendTheme
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+import java.util.Locale
 
 /**
  * Tokens of the widget design system, light and dark: the chat in the app is the same product as the widget on the site.
@@ -31,6 +33,13 @@ internal class Palette private constructor(
             destructive = hsl(0f, 84f, 60f), online = hsl(142f, 76f, 50f), offline = hsl(0f, 0f, 60f), warning = hsl(45f, 93f, 47f), info = hsl(221f, 83f, 53f),
         )
     }
+}
+
+/** Whether the chat is dark: the app's choice, then the dashboard's; `null` leaves it to the device. */
+internal fun TruSendTheme.isDark(dashboard: String?): Boolean? = when (if (this == TruSendTheme.SYSTEM) dashboard?.uppercase(Locale.ROOT) else name) {
+    "LIGHT" -> false
+    "DARK" -> true
+    else -> null
 }
 
 internal object Radius {

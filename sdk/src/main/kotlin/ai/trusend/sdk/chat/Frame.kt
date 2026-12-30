@@ -55,11 +55,7 @@ internal val LocalFormats = staticCompositionLocalOf<Formats> { error("no format
 @Composable
 internal fun Themed(session: ScreenSession, onLook: (isDark: Boolean) -> Unit, content: @Composable () -> Unit) {
     val (config, l10n) = session.config to session.l10n
-    val isDark = when (config.theme?.uppercase()) {
-        "LIGHT" -> false
-        "DARK" -> true
-        else -> isSystemInDarkTheme()
-    }
+    val isDark = session.core.options.theme.isDark(config.theme) ?: isSystemInDarkTheme()
     val context = LocalContext.current
     val look = remember(isDark, config, l10n) { Look(if (isDark) Palette.dark else Palette.light, config.primaryColor, config.messageColor, l10n) }
     LaunchedEffect(isDark) { onLook(isDark) }

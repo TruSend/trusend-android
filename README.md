@@ -17,7 +17,7 @@ The package is not on Maven Central yet. Until it is, build a release from its s
 Android SDK:
 
 ```bash
-git clone --depth 1 --branch 0.1.1 https://github.com/TruSend/trusend-android
+git clone --depth 1 --branch 0.1.2 https://github.com/TruSend/trusend-android
 cd trusend-android
 ./gradlew :sdk:publishToMavenLocal
 ```
@@ -36,7 +36,7 @@ dependencyResolutionManagement {
 
 // build.gradle.kts of the app module
 dependencies {
-    implementation("ai.trusend:sdk:0.1.1")
+    implementation("ai.trusend:sdk:0.1.2")
 }
 ```
 
@@ -86,8 +86,8 @@ appears. Without it the SDK retries on a timer. The SDK does not add this permis
 
 `TruSend.present` opens the home screen: the greeting, Help Center search, the latest conversations and
 conversation starters. The chat, the list of all conversations and the articles open on top of it, and Back
-returns to the previous screen. With storage consent, a visitor who comes back within 30 minutes returns to
-the conversation they left.
+returns to the previous screen. A visitor who closed it in a conversation less than 30 minutes ago returns to
+the chat; after a restart of the app, only with storage consent.
 
 The TruSend Portal decides whether the Help Center and the search are shown. Articles are read over HTTPS
 and open even while the chat has no connection. An article written in HTML is shown without scripts, and
@@ -112,8 +112,12 @@ transition can leave any Compose screen frozen.
 ## Look and language
 
 Colors, the light or dark theme, the greeting and the working hours come from the TruSend Portal and
-change without a release of your app. The language follows the Portal too; to choose it in the app, pass
-`TruSendOptions(locale = "de")` to `configure`.
+change without a release of your app. The language follows the Portal too. To choose either in the app, pass it to
+`configure`:
+
+```kotlin
+TruSend.configure(this, appId = "your-app-id", TruSendOptions(locale = "de", theme = TruSendTheme.DARK))
+```
 
 ## Attachments
 
@@ -296,6 +300,39 @@ TruSend.onLog = { entry -> Log.d("TruSend", entry.message) }
 
 The log never contains tokens, message text, email addresses, cart or installation identifiers.
 
+## Data the SDK handles
+
+The support conversation, an anonymous visitor ID or your user ID, the screen name from `setScreen`, the OS version,
+app version and device model sent along with a message, and, for push notifications, the Firebase token with a random
+installation ID. The SDK also sends what the visitor enters in forms (email, phone and other fields your organization
+asks for), Help Center searches and questions to the AI, article views and ratings, and events of the proactive
+messages shown.
+
+Everything the SDK keeps on the device is encrypted with a key from the Android Keystore, stays out of backups and is
+kept per App ID. Only with storage consent it keeps the anonymous visitor ID, the choice of the message sound and of
+translation, the record of proactive messages shown, the fact that the visitor had a conversation, when it was last
+open, and which AI answers were rated. The consent decision itself is always kept. For what push notifications keep,
+see [Push notifications](#push-notifications).
+
+Photos are sent without their metadata (location, camera, date), and videos without coordinates. Other files are sent
+as they are.
+
+Images, files and Help Center articles are loaded without a disk cache. A file the visitor opened or picked to send
+stays in the cache folder of your app until the visitor changes, the next `configure`, or the system cleans it. An
+article may embed pictures from other sites, and those sites then see the request.
+
+## React Native and Flutter
+
+There are no ready-made packages for them yet. A small bridge is enough, and its files are in the repository:
+
+- [React Native](docs/react-native.md)
+- [Flutter](docs/flutter.md)
+
+## Google Play data safety
+
+What to declare under **Data safety** in Play Console and what to mention in your privacy policy:
+[docs/data-safety.md](docs/data-safety.md).
+
 ## Example app
 
 ```bash
@@ -309,7 +346,13 @@ notifications; the number on its button is `TruSend.unreadCount`.
 
 The package follows semantic versioning; until 1.0 a minor version may change the API. An update reaches your
 users only when you ship a new version of your app, so [CHANGELOG.md](CHANGELOG.md) marks the fixes worth
-taking soon.
+taking soon. Fixes come out in the newest version only.
+
+## Help
+
+Questions and problems: open an issue here or write to [support@trusend.ai](mailto:support@trusend.ai).
+Do not put App IDs, tokens or conversations of your customers into an issue. For a vulnerability see
+[SECURITY.md](SECURITY.md).
 
 ## License
 

@@ -38,7 +38,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** The version sent to the server, up to 64 characters. */
-internal const val SDK_VERSION = "android-0.1.1"
+internal const val SDK_VERSION = "android-0.1.2"
 
 /** REST refusal. HTTP codes are honest: the client tells final from "retry later". */
 internal sealed class ApiException(message: String) : Exception(message, null, false, false) {
