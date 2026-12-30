@@ -26,8 +26,8 @@ This page covers Android. On iOS the same `trusend.ts` talks to a Swift module: 
    }
    ```
 5. Copy `trusend.ts` into your JavaScript sources.
-6. Do the steps from [Before you start](../README.md#before-you-start): the App ID and the app's host in
-   **Allowed Domains**.
+6. Do the steps from [Before you start](../README.md#before-you-start): the App ID and your app in the
+   **Mobile apps** list.
 
 **Expo.** The SDK is native code, so Expo Go cannot run it. Use a development build (`npx expo prebuild`, then
 `npx expo run:android`) and do the steps above in the generated `android` project. `prebuild --clean` recreates

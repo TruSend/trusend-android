@@ -45,15 +45,13 @@ The rules for R8 are inside the package.
 ## Before you start
 
 1. Take your **App ID** from the TruSend Portal: **Settings → Messenger Nerv → Install**.
-2. Allow your app on the same tab under **Allowed Domains**. An app is identified by a host built from
-   its application ID: `<application id>.apps.trusend.ai`, lowercased. For `com.acme.shop` add
-   `com.acme.shop.apps.trusend.ai`. Characters other than letters, digits, dots and hyphens become
-   hyphens, and hyphens at the edges of a part are dropped: `com.acme.my_app` is
-   `com.acme.my-app.apps.trusend.ai`.
+2. Allow your app: on the same page choose **Mobile app** and add the application ID, which the Portal calls the
+   package name, for example `com.acme.shop`, under **Mobile apps**.
 
-**A build with another application ID is another app.** With `applicationIdSuffix = ".debug"` the host is
-`com.acme.shop.debug.apps.trusend.ai`, and the server refuses it until you allow it too. Product
-flavors with their own application ID work the same way.
+**A build with another application ID is another app.** With `applicationIdSuffix = ".debug"` it is
+`com.acme.shop.debug`, and the server refuses it until you add it the same way or allow it under **Apps where the
+chat was refused**, where it appears after the first attempt. Product flavors with their own application ID work the
+same way.
 
 **The mobile SDK is part of the paid plans.** On an organization without one the chat does not open, and the
 log says `the server refused this client (PLAN)`.
@@ -252,9 +250,9 @@ What you need:
   filter. An app has one such service. If yours already has it, add the two calls there; if another SDK brings
   its own, extend that class or follow its instructions for forwarding messages.
 - **A service account of the same Firebase project**: in the Firebase console, **Project settings → Service
-  accounts → Generate new private key**. Upload the `.json` file in the TruSend Portal, **Settings → Messenger
-  Nerv → Install → Push on Android (FCM)**, with the package name of your app. A build with an
-  `applicationIdSuffix` is another app there too. **Send test push** checks the key.
+  accounts → Generate new private key**. Upload the `.json` file in the TruSend Portal: **Settings → Messenger
+  Nerv → Install → Mobile app**, then **Set up push** next to your app. A build with an `applicationIdSuffix` is
+  another app there too. **Send test push** checks the key.
 - **Permission.** From Android 13 a notification needs `POST_NOTIFICATIONS`. Declare it and ask for it when it
   makes sense in your app: the SDK does neither. Without it nothing is shown, and the counter is still updated.
 
@@ -339,8 +337,8 @@ What to declare under **Data safety** in Play Console and what to mention in you
 ./gradlew :example:installDebug -Ptrusend.appId=<your app id>
 ```
 
-Allow the host `ai.trusend.example.apps.trusend.ai` first. The example has no Firebase, so it receives no
-notifications; the number on its button is `TruSend.unreadCount`.
+Allow the app `ai.trusend.example` first, see [Before you start](#before-you-start). The example has no Firebase, so
+it receives no notifications; the number on its button is `TruSend.unreadCount`.
 
 ## Versions
 

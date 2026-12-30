@@ -29,8 +29,8 @@ This page covers Android. On iOS the same `trusend.dart` talks to a Swift class:
    }
    ```
 4. Copy `trusend.dart` into `lib/`.
-5. Do the steps from [Before you start](../README.md#before-you-start): the App ID and the app's host in
-   **Allowed Domains**.
+5. Do the steps from [Before you start](../README.md#before-you-start): the App ID and your app in the
+   **Mobile apps** list.
 
 ## Use
 
