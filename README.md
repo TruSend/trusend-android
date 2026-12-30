@@ -17,7 +17,7 @@ The package is not on Maven Central yet. Until it is, build a release from its s
 Android SDK:
 
 ```bash
-git clone --depth 1 --branch 0.1.0 https://github.com/TruSend/trusend-android
+git clone --depth 1 --branch 0.1.1 https://github.com/TruSend/trusend-android
 cd trusend-android
 ./gradlew :sdk:publishToMavenLocal
 ```
@@ -36,7 +36,7 @@ dependencyResolutionManagement {
 
 // build.gradle.kts of the app module
 dependencies {
-    implementation("ai.trusend:sdk:0.1.0")
+    implementation("ai.trusend:sdk:0.1.1")
 }
 ```
 

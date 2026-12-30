@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+- The real address of a link whose name points to another site stands on a line of its own under the
+  name and is never cut: a long name, or one with empty lines, could push it off a product, a button
+  or a source
+- A link to a file, such as `https://acme.com/price.pdf`, no longer gets its own address after it
+
 ## 0.1.0
 
 The first version, for Android 7.0 and later.

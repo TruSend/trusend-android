@@ -103,7 +103,7 @@ internal data class ChatMessage(
 }
 
 /** Answer source: knowledge base article or catalog product. */
-internal data class Source(val title: String, val slug: String?, val url: String?, val isProduct: Boolean) {
+internal data class Source(val title: LinkLabel.Name, val slug: String?, val url: String?, val isProduct: Boolean) {
     companion object {
         fun from(block: JSONObject): Source? {
             val url = block.shown("url").asWeb()
@@ -129,14 +129,17 @@ internal data class ActionCard(
     val order: Order? = null,
 ) {
     /** @property url an external link, not a submit. */
-    data class Button(val actionId: String, val label: String, val url: String?)
+    data class Button(val actionId: String, val label: LinkLabel.Name, val url: String?)
 
     data class Slide(val title: String?, val body: String?, val imageUrl: String?, val buttons: List<Button>)
 
     data class Product(
         val productRef: String, val title: String, val imageUrl: String?, val price: String?, val currency: String?, val available: Boolean?,
         val variantId: String?, val variantTitle: String?, val url: String?,
-    )
+    ) {
+        /** The title on the screen: it is the link to the product. */
+        val name = LinkLabel.honest(title, url)
+    }
 
     data class Order(
         val number: String, val financialStatus: String?, val fulfillmentStatus: String?, val cancelled: Boolean,

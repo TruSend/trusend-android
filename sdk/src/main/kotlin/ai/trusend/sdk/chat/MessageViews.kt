@@ -405,7 +405,7 @@ private fun Sources(sources: List<Source>, session: ChatSession, host: ChatHost)
             // A title that leads nowhere is useless.
             val open: () -> Unit = when {
                 source.url != null -> ({ host.open(source.url) })
-                source.slug != null -> ({ session.sheet = Sheet.Source(source.slug, source.title) })
+                source.slug != null -> ({ session.sheet = Sheet.Source(source.slug, source.title.text) })
                 else -> continue
             }
             Row(
@@ -413,7 +413,7 @@ private fun Sources(sources: List<Source>, session: ChatSession, host: ChatHost)
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
             ) {
                 Icon(if (source.isProduct) Icons.Product else Icons.File, 14.dp, look.palette.ink)
-                Label(source.title, weight = FontWeight.Medium, lines = 1)
+                LinkName(source.title, lines = 1)
             }
         }
     }

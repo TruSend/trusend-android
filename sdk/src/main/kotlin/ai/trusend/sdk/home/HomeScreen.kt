@@ -221,7 +221,7 @@ private fun Starters(session: HomeSession, host: ScreenHost) {
     Card(starters.map { starter ->
         {
             val link = starter.action as? Starter.Action.Link
-            LinkRow(LinkLabel.honest(starter.text, link?.url), weight = FontWeight.Normal, sign = if (link == null) Icons.Forward else Icons.Open, isBusy = session.opening == starter) {
+            LinkRow(LinkLabel.honest(starter.text, link?.url).toString(), weight = FontWeight.Normal, sign = if (link == null) Icons.Forward else Icons.Open, isBusy = session.opening == starter) {
                 if (link == null) session.open(starter) else host.open(link.url)
             }
         }

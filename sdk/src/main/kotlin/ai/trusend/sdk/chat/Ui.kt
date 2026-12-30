@@ -114,6 +114,15 @@ internal fun Label(
     align: TextAlign = TextAlign.Start, lines: Int = Int.MAX_VALUE,
 ) = BasicText(text, modifier, style(size, color, weight, align), maxLines = lines, overflow = TextOverflow.Ellipsis)
 
+/** The name of a link. The real address stands under it and is never cut: a long name would push it out of sight. */
+@Composable
+internal fun LinkName(
+    name: LinkLabel.Name, modifier: Modifier = Modifier, color: Color = LocalLook.current.palette.ink, align: TextAlign = TextAlign.Start, lines: Int = Int.MAX_VALUE,
+) = Column(modifier, horizontalAlignment = if (align == TextAlign.Center) Alignment.CenterHorizontally else Alignment.Start) {
+    Label(name.text, color = color, weight = FontWeight.Medium, align = align, lines = lines)
+    if (name.address != null) Label(name.address, color = color, weight = FontWeight.Medium, align = align)
+}
+
 /**
  * Reads in the direction of its own letters (an English title in an Arabic chat keeps its question mark at the end), but
  * stands at the side where lines of the chat begin. [TextAlign.Unspecified] puts it at the side of its own letters.
@@ -191,11 +200,14 @@ internal fun IconButton(icon: ImageVector, label: String, modifier: Modifier = M
 
 internal enum class ButtonKind { PRIMARY, TONAL, OUTLINE }
 
-/** @param spoken what TalkBack says instead of [text]. */
+/**
+ * @param spoken what TalkBack says instead of [text].
+ * @param address the real one of a link, see [LinkName].
+ */
 @Composable
 internal fun TextButton(
     text: String, modifier: Modifier = Modifier, kind: ButtonKind = ButtonKind.PRIMARY, enabled: Boolean = true, busy: Boolean = false,
-    capsule: Boolean = false, isLink: Boolean = false, icon: ImageVector? = null, inset: Dp = 14.dp, spoken: String? = null,
+    capsule: Boolean = false, isLink: Boolean = false, icon: ImageVector? = null, inset: Dp = 14.dp, spoken: String? = null, address: String? = null,
     onTap: () -> Unit,
 ) {
     val look = LocalLook.current
@@ -219,7 +231,7 @@ internal fun TextButton(
                 Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
             ) {
                 if (busy) Spinner(14.dp, ink) else if (icon != null) Icon(icon, 14.dp, ink)
-                Label(text, Modifier.weight(1f, fill = false).then(if (spoken == null) Modifier else Modifier.clearAndSetSemantics { }), color = ink, weight = FontWeight.Medium, align = TextAlign.Center, lines = 5)
+                LinkName(LinkLabel.Name(text, address), Modifier.weight(1f, fill = false).then(if (spoken == null) Modifier else Modifier.clearAndSetSemantics { }), ink, TextAlign.Center, lines = 5)
                 if (isLink) Icon(Icons.Open, 14.dp, ink)
             }
         }

@@ -120,13 +120,13 @@ internal fun CardView(card: ActionCard, message: ChatMessage, session: ChatSessi
                             else -> ButtonKind.PRIMARY
                         }
                         // A link sends nothing, so it stays open when the card is closed.
-                        TextButton(button.label, modifier, kind, enabled = button.url != null || !isLocked, capsule = isChoice && !isTracked, isLink = button.url != null) {
+                        TextButton(button.label.text, modifier, kind, enabled = button.url != null || !isLocked, capsule = isChoice && !isTracked, isLink = button.url != null, address = button.label.address) {
                             if (button.url != null) host.open(button.url) else session.actions.submitCard(message, card, button.actionId)
                         }
                     }
                 }
                 // Answers wrap across lines; form buttons are as wide as the card, for the thumb.
-                if (isChoice || card.buttons.size == 2 && card.buttons.sumOf { it.label.length } < 24) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { buttons(Modifier) }
+                if (isChoice || card.buttons.size == 2 && card.buttons.sumOf { it.label.toString().length } < 24) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { buttons(Modifier) }
                 else Column { buttons(Modifier.fillMaxWidth()) }
             }
             if (card.isUnderstood && card.expiresAt != null) Label(l10n.text("chat.card.validUntil", LocalFormats.current.until(card.expiresAt)), size = 12.sp, color = palette.mutedInk)
@@ -181,7 +181,7 @@ private fun TileScope.SlideTile(slide: ActionCard.Slide, isLocked: Boolean, host
         if (slide.body != null) Label(slide.body, size = 12.sp, color = palette.mutedInk, lines = 3)
         Spacer(Modifier.weight(1f))
         for (button in slide.buttons) {
-            TextButton(button.label, Modifier.fillMaxWidth(), if (button.url == null) ButtonKind.PRIMARY else ButtonKind.TONAL, enabled = button.url != null || !isLocked, isLink = button.url != null) {
+            TextButton(button.label.text, Modifier.fillMaxWidth(), if (button.url == null) ButtonKind.PRIMARY else ButtonKind.TONAL, enabled = button.url != null || !isLocked, isLink = button.url != null, address = button.label.address) {
                 if (button.url != null) host.open(button.url) else submit(button.actionId)
             }
         }
@@ -202,7 +202,7 @@ private fun TileScope.ProductTile(product: ActionCard.Product, message: ChatMess
                 Picture(product.imageUrl, null, Modifier.matchParentSize().alpha(if (isSoldOut) 0.5f else 1f), ContentScale.Fit)
                 if (isSoldOut) Pill(l10n.text("chat.products.soldOut"), palette.mutedInk, modifier = Modifier.padding(6.dp))
             }
-            Label(LinkLabel.honest(product.title, product.url), Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp), weight = FontWeight.Medium, lines = 3)
+            LinkName(product.name, Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp), lines = 3)
         }
         Column(Modifier.weight(1f).padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 4.dp), Arrangement.spacedBy(2.dp)) {
             if (product.variantTitle != null) Label(product.variantTitle, size = 12.sp, color = palette.mutedInk, lines = 1)
@@ -216,7 +216,7 @@ private fun TileScope.ProductTile(product: ActionCard.Product, message: ChatMess
                 ProductButton.OPEN, ProductButton.NONE -> "chat.products.open"
             })
             // Of several products TalkBack has to say which one.
-            val spoken = "$label: ${product.title}"
+            val spoken = "$label: ${product.name}"
             when (button) {
                 ProductButton.ADD, ProductButton.BUSY ->
                     TextButton(label, Modifier.fillMaxWidth(), busy = button == ProductButton.BUSY, icon = Icons.Cart, inset = 8.dp, spoken = spoken) { session.actions.addToCart(message, product) }
@@ -298,7 +298,7 @@ private fun OrderView(order: ActionCard.Order, host: ChatHost) {
         for (parcel in tracked) {
             // With several parcels the button is named after the carrier.
             val name = if (tracked.size > 1) (parcel.carrier ?: parcel.trackingNumber)?.let { LinkLabel.honest(it, parcel.trackingUrl) } else null
-            TextButton(listOfNotNull(l10n.text("chat.order.track"), name).joinToString(" · "), kind = ButtonKind.TONAL, capsule = true, isLink = true) { host.open(parcel.trackingUrl.orEmpty()) }
+            TextButton(listOfNotNull(l10n.text("chat.order.track"), name?.text).joinToString(" · "), kind = ButtonKind.TONAL, capsule = true, isLink = true, address = name?.address) { host.open(parcel.trackingUrl.orEmpty()) }
         }
         if (arrival != null) Label(l10n.text("chat.order.eta", formats.arrival(arrival)), size = 12.sp, color = palette.mutedInk)
     }

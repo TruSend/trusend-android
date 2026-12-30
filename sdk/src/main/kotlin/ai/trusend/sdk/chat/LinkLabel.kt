@@ -1,6 +1,5 @@
 package ai.trusend.sdk.chat
 
-import java.net.IDN
 import java.net.URLDecoder
 import java.util.Locale
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -13,16 +12,21 @@ internal object LinkLabel {
     /** Direction controls: inside a link text they reverse how an address reads on screen. */
     fun turnsText(char: Char): Boolean = char in '\u202A'..'\u202E' || char in '\u2066'..'\u2069'
 
-    /** Anything that reads as a site: a false match only adds an address to a link. */
-    private val site = Regex("""[\p{L}\p{N}-]{1,63}(?:\.[\p{L}\p{N}-]{1,63}){0,8}\.\p{L}[\p{L}\p{N}-]{1,62}""")
+    private const val LETTER = """\p{L}\p{M}\p{N}_-"""
+
+    /**
+     * Anything that reads as a site: a false match only adds an address to a link. The path after it is read whole, the
+     * names in it are files and pages.
+     */
+    private val site = Regex("""(?<![$LETTER])([$LETTER]++(?:\.[$LETTER]++){0,8}\.\p{L}[$LETTER]++)(?::\d{1,5})?(?:[/?#][^\s\p{Z}]*+)?""")
+
+    /** Spaces and line breaks, the same on every Android and on the JVM of the tests. */
+    private val spaces = Regex("""[\s\p{Z}\x0B\x85]++""")
 
     private fun bare(host: String): String = host.removePrefix("www.")
 
-    private fun ascii(host: String): String = if (host.all { it < '\u0080' }) host else try {
-        IDN.toASCII(host)
-    } catch (_: RuntimeException) {
-        host
-    }
+    /** A name the way an address holds it: letters outside ASCII are encoded. */
+    private fun ascii(name: String): String = if (name.all { it < '\u0080' }) name else "https://$name".toHttpUrlOrNull()?.host ?: name
 
     private fun decoded(text: String): String = try {
         URLDecoder.decode(text.replace("+", "%2B"), "UTF-8")
@@ -32,9 +36,9 @@ internal object LinkLabel {
 
     /** The text of a link and the sites it names. */
     class Named(label: String) {
-        /** Invisible characters split a name without changing how it reads: the text is checked without them. */
-        val seen = label.filter { Character.getType(it) != Character.FORMAT.toInt() }
-        val sites by lazy { site.findAll(seen).map { bare(ascii(it.value.lowercase(Locale.ROOT))) }.distinct().toList() }
+        /** Invisible characters split a name without changing how it reads: the text is checked without them. The case says nothing either. */
+        val seen = label.filter { Character.getType(it) != Character.FORMAT.toInt() }.lowercase(Locale.ROOT)
+        val sites by lazy { site.findAll(seen).map { it.groupValues[1] }.toSet().map { bare(ascii(it)) } }
     }
 
     /** Where an address leads: how to show it, and its sites. A phone has none, a letter may go to several mailboxes. */
@@ -62,7 +66,7 @@ internal object LinkLabel {
      * or a mailbox behind the name of a site is shown whole, unless the text already has it.
      */
     fun disguise(label: Named, urls: List<String>): String? {
-        val real = urls.mapNotNull(::target).filter { it.isWeb || it.shown !in label.seen }
+        val real = urls.mapNotNull(::target).filter { it.isWeb || it.shown.lowercase(Locale.ROOT) !in label.seen }
         if (real.isEmpty()) return null
         // A page of the same site under another subdomain is not a disguise.
         fun same(one: String, other: String) = one == other || one.endsWith(".$other") || other.endsWith(".$one")
@@ -71,8 +75,14 @@ internal object LinkLabel {
         return if (foreign || hidden) real.map { it.shown }.distinct().joinToString(", ", " (", ")") else null
     }
 
-    fun honest(label: String, url: String?): String {
-        val plain = label.filterNot(::turnsText)
-        return plain + (url?.let { disguise(Named(plain), listOf(it)) } ?: "")
+    /** What a link is called on screen: its [text], and the real [address] when the text hides it. */
+    data class Name(val text: String, val address: String?) {
+        override fun toString(): String = listOfNotNull(text, address).joinToString(" ")
+    }
+
+    /** The text becomes one paragraph: empty lines would take the place of the words. */
+    fun honest(label: String, url: String?): Name {
+        val plain = label.filterNot(::turnsText).replace(spaces, " ").trim()
+        return Name(plain, url?.let { disguise(Named(plain), listOf(it)) }?.trim())
     }
 }
