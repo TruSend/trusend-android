@@ -279,11 +279,11 @@ Things to know:
 - **Other TruSend notifications.** A test notification opens only the app. A notification of a type this SDK
   version does not know is still recognised by `isTruSendPush`, and the SDK does nothing with it.
 
-To deliver notifications the SDK registers the app installation under a random identifier. The identifier, the
+Each time the SDK connects, it registers the app installation under a random identifier, also when your app does
+not use push notifications: a token you pass later then works without waiting for the chat. The identifier, the
 token and the IDs of the latest notifications are kept encrypted on the device whatever the storage consent:
-notifications are a permission the person gives separately, and without the identifier the SDK could not stop
-them. A new one is made for every visitor and after a reinstall, so it does not connect the person who signed
-out with the next one.
+without the identifier the SDK could not stop the notifications. A new identifier is made for every visitor and
+after a reinstall, so it does not connect the person who signed out with the next one.
 
 ## Links, screens, log
 
@@ -303,10 +303,10 @@ The log never contains tokens, message text, email addresses, cart or installati
 ## Data the SDK handles
 
 The support conversation, an anonymous visitor ID or your user ID, the screen name from `setScreen`, the OS version,
-app version and device model sent along with a message, and, for push notifications, the Firebase token with a random
-installation ID. The SDK also sends what the visitor enters in forms (email, phone and other fields your organization
-asks for), Help Center searches and questions to the AI, article views and ratings, and events of the proactive
-messages shown.
+app version and device model sent along with a message, and a random installation ID, sent with the package name, app
+version and language each time the SDK connects. If you call `setPushToken`, the Firebase token goes with it. The SDK
+also sends what the visitor enters in forms (email, phone and other fields your organization asks for), Help Center
+searches and questions to the AI, article views and ratings, and events of the proactive messages shown.
 
 Everything the SDK keeps on the device is encrypted with a key from the Android Keystore, stays out of backups and is
 kept per App ID. Only with storage consent it keeps the anonymous visitor ID, the choice of the message sound and of

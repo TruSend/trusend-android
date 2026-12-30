@@ -20,13 +20,13 @@ what the SDK does; the answers for your app are yours to give and depend on whic
 | Photos and videos        | Photos, Videos               | Photos and videos the visitor attaches                                                             | Whenever a visitor attaches one                        |
 | Files and docs           | Files and docs               | Other files the visitor attaches                                                                   | Whenever a visitor attaches one                        |
 | Audio files              | Other audio files            | Audio files the visitor attaches; the SDK records no sound                                         | Whenever a visitor attaches one                        |
-| Device or other IDs      | Device or other IDs          | A random visitor ID; the Firebase token with a random installation ID                              | Always; the token only if you call `setPushToken`      |
+| Device or other IDs      | Device or other IDs          | A random visitor ID and a random installation ID; with `setPushToken`, the Firebase token as well  | Always; the token only if you call `setPushToken`      |
 | Personal info            | User IDs                     | The user ID from the token your backend issues                                                     | If you call `identify`                                 |
 | Personal info            | Name, Email address, Phone number | What the visitor enters in a chat form; the email address a copy of the conversation is sent to | If your organization asks for them or sends copies     |
 | App activity             | App interactions             | The screen name you pass to `setScreen`, article views, proactive messages shown                   | If you call `setScreen`, use the Help Center or triggers |
 | App activity             | In-app search history        | Help Center searches and questions to the AI                                                       | If the Help Center is enabled                          |
 | App activity             | Other user-generated content | Ratings of answers and articles, answers in other form fields                                      | Whenever a visitor gives one                           |
-| App info and performance | Diagnostics                  | OS version, app version and device model, sent along with a message                                | Always                                                 |
+| App info and performance | Diagnostics                  | OS version, app version and device model with a message; app version on connection                 | Always                                                 |
 
 If you call `setShopifyCart`, TruSend reads the cart to answer questions about it: decide whether your use belongs to
 **Financial info → Purchase history**.
@@ -54,11 +54,11 @@ picker. `POST_NOTIFICATIONS` is declared and asked for by your app, and only if 
 Your policy should tell users that support conversations in the app are handled by TruSend on your behalf. A
 paragraph you can adapt:
 
-> Customer support in this app is provided with TruSend (trusend.ai), which processes your messages and attachments on
-> our behalf, together with an identifier of your account or installation, the version of the app and of the
-> operating system, your device model and the screen you wrote from. Replies may be written by an AI agent. If you
-> allow notifications, a reply is announced by a push notification delivered by Google; it shows the text of the
-> reply only if we have enabled that.
+> Customer support in this app is provided with TruSend (trusend.ai), which processes your messages and attachments
+> on our behalf, together with your visitor or account identifier, a random identifier of the app installation, the
+> version of the app and of the operating system, your device model and the screen you wrote from. Replies may be
+> written by an AI agent. If you allow notifications, a reply is announced by a push notification delivered by
+> Google; it shows the text of the reply only if we have enabled that.
 
 Check the wording against your own policy before publishing. TruSend acts as your processor: the terms are in the Data
 Processing Agreement at [trusend.ai/dpa](https://trusend.ai/dpa), the providers it uses are listed at
