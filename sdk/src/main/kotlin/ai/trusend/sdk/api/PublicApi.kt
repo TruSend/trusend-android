@@ -38,7 +38,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** The version sent to the server, up to 64 characters. */
-internal const val SDK_VERSION = "android-0.1.2"
+internal const val SDK_VERSION = "android-0.1.3"
 
 /** REST refusal. HTTP codes are honest: the client tells final from "retry later". */
 internal sealed class ApiException(message: String) : Exception(message, null, false, false) {
@@ -74,8 +74,11 @@ internal enum class ConsentSource { HOST_API, WIDGET_BANNER }
  * The backend's public REST.
  *
  * @param origin `https://<app host>`: without it the organization's allowlist answers 403.
+ * @param report see [ai.trusend.sdk.Log.report]. Any thread.
  */
-internal class PublicApi(private val client: Call.Factory, private val origin: String, private val baseUrl: String = PRODUCTION) {
+internal class PublicApi(
+    private val client: Call.Factory, private val origin: String, private val baseUrl: String = PRODUCTION, private val report: (String) -> Unit = {},
+) {
     /** Returns a token; its `sub` equals [visitorId]. */
     suspend fun anonToken(appId: String, visitorId: String): String {
         val body = JSONObject().put("appId", appId).put("visitorId", visitorId).put("sdkVersion", SDK_VERSION)
@@ -210,6 +213,7 @@ internal class PublicApi(private val client: Call.Factory, private val origin: S
             override fun onResponse(call: Call, response: Response) {
                 val refusal = try {
                     response.use {
+                        noteStatus(it, null)
                         when (it.code) {
                             200 -> frames(it.body.source()) { frame -> trySend(frame) }
                             401 -> return@use ApiException.Refused(401, null, null)
@@ -272,12 +276,22 @@ internal class PublicApi(private val client: Call.Factory, private val origin: S
         if (source.request(MAX_BODY + 1)) throw ApiException.Unavailable("response too large")
         // The edge's 429 comes without a body, so the body is optional.
         val json = parseObject(source.readUtf8()) ?: JSONObject()
+        noteStatus(response, json.text("reason"))
         return when (response.code) {
             200 -> json
             429 -> throw ApiException.RateLimited(response.header("Retry-After")?.toLongOrNull()?.coerceIn(0, 86_400))
             in 400..499 -> throw ApiException.Refused(response.code, json.text("reason"), json.text("message"))
             else -> throw ApiException.Unavailable("HTTP ${response.code}")
         }
+    }
+
+    /**
+     * Reports a server that failed or did not understand the SDK. Sign-in, access, an absent article and the rate limit are
+     * ordinary answers. The path carries no ids; the query may, so it is left out.
+     */
+    private fun noteStatus(response: Response, reason: String?) {
+        if (response.code < 400 || response.code in ORDINARY) return
+        report("HTTP ${response.code} ${response.request.url.encodedPath}, ${reason.loggedCode}")
     }
 
     /** The class without the text: system error texts can contain addresses. */
@@ -289,6 +303,7 @@ internal class PublicApi(private val client: Call.Factory, private val origin: S
         private const val MAX_REFUSAL = 4096L
         private val JSON = "application/json".toMediaType()
         private const val EVENTS = "text/event-stream"
+        private val ORDINARY = setOf(401, 403, 404, 429)
 
         /** The SDK's own client: no cookies and no cache (OkHttp's defaults), a token never follows a redirect. */
         fun client(): OkHttpClient = OkHttpClient.Builder()

@@ -10,7 +10,7 @@ what the SDK does; the answers for your app are yours to give and depend on whic
 - **Shared:** No. Google does not count a transfer to a service provider that processes the data on your behalf, and
   that is what TruSend is under the [Data Processing Agreement](https://trusend.ai/dpa).
 - **Processed ephemerally:** No. Conversations are kept so that you and the visitor can come back to them.
-- **Purpose:** App functionality.
+- **Purpose:** App functionality; for Diagnostics also Analytics, which is where Google puts finding and fixing errors.
 
 ## Data types
 
@@ -26,13 +26,16 @@ what the SDK does; the answers for your app are yours to give and depend on whic
 | App activity             | App interactions             | The screen name you pass to `setScreen`, article views, proactive messages shown                   | If you call `setScreen`, use the Help Center or triggers |
 | App activity             | In-app search history        | Help Center searches and questions to the AI                                                       | If the Help Center is enabled                          |
 | App activity             | Other user-generated content | Ratings of answers and articles, answers in other form fields                                      | Whenever a visitor gives one                           |
-| App info and performance | Diagnostics                  | OS version, app version and device model with a message; app version on connection                 | Always                                                 |
+| App info and performance | Diagnostics                  | OS version, app version and device model with a message; app version on connection; reports of SDK errors | Always                                          |
 
 If you call `setShopifyCart`, TruSend reads the cart to answer questions about it: decide whether your use belongs to
 **Financial info → Purchase history**.
 
 Not collected by the SDK: location (photos are sent without their metadata, videos without coordinates), contacts,
 health, payment information, browsing history, installed apps, the advertising ID, crash and performance data.
+
+A report of an SDK error says what failed, in which SDK and OS version and on which device model, and names no visitor.
+See [Data the SDK handles](../README.md#data-the-sdk-handles) for when reports are sent and how to turn them off.
 
 **Required or optional.** Google lets you choose "optional" only if every user can use the app without giving the
 data. A visitor who never opens the chat sends no messages, so for most apps the chat is optional; if your app

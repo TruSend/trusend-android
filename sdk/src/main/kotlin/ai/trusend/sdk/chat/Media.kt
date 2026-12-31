@@ -259,7 +259,8 @@ internal class Uploads(private val core: Core, private val scope: CoroutineScope
             item.failed = true
         } catch (_: RSocketException) {
             item.failed = true
-        } catch (_: SyncException) {
+        } catch (error: SyncException) {
+            if (error is SyncException.Malformed) core.report("${error.route}: unreadable response")
             item.failed = true
         }
     }
@@ -268,7 +269,10 @@ internal class Uploads(private val core: Core, private val scope: CoroutineScope
     private suspend fun put(url: String, item: UploadItem): String? = runInterruptible(Dispatchers.IO) {
         val request = Request.Builder().url(url).put(Body(item)).build()
         MediaLinks.files.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IOException()
+            if (!response.isSuccessful) {
+                core.report("attachment upload: HTTP ${response.code}")
+                throw IOException()
+            }
             response.header("ETag")?.trim('"')
         }
     }

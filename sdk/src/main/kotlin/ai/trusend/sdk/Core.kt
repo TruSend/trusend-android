@@ -101,15 +101,19 @@ internal class Core(
     /** A failure inside the SDK is a line in the log and not a crash of the app. The text may carry data, so only where. */
     val safety = CoroutineExceptionHandler { _, error ->
         val place = error.stackTrace.firstOrNull { it.className.startsWith("ai.trusend") }
-        log.error("internal error: ${error.javaClass.name} at ${place?.fileName}:${place?.lineNumber}")
+        // In a minified app the rest of the frame is different in every build: the same failure would look like a new one.
+        log.failure("internal error: ${error.javaClass.name} at ${if (place?.fileName?.endsWith(".kt") == true) place else place?.className}")
     }
     private val main = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + safety)
     private val background = CoroutineScope(SupervisorJob() + serial + safety)
 
     private val auth = Authenticator(appId, api, store, clock, CoroutineScope(SupervisorJob() + host))
-    private val engine = SyncEngine(background, clock, log::info)
+    private val engine = SyncEngine(background, clock, log::info, log::report)
     private val supervisor = ConnectionSupervisor(background, clock, auth::token, makeTransport)
     private val device = PushDevice(appId, api, store, log, appContext.packageName.orEmpty(), appContext.appVersion) { options.locale ?: phone().language }
+
+    /** This organization's: the log may have got another one's by the time an answer comes. */
+    private val reports = log.reports
 
     /** Commands run strictly in order: "close, switch visitor, open" must not be interleaved. */
     private val commands = Channel<suspend () -> Unit>(Channel.UNLIMITED)
@@ -251,6 +255,9 @@ internal class Core(
 
     fun signal(route: String, body: JSONObject) = enqueue { engine.signal(route, body) }
 
+    /** See [Log.report]. */
+    fun report(failure: String) = log.report(failure)
+
     /**
      * Saves the answers of a trigger form on the visitor's contact.
      *
@@ -259,14 +266,19 @@ internal class Core(
      */
     suspend fun collect(triggerId: Long, destination: Destination, answers: List<Pair<String, String>>): Map<String, String>? {
         // Ids and codes only: the values are the visitor's contacts.
-        fun refused(code: String?) = log.error("trigger form $triggerId: not saved to the contact (${code.loggedCode})")
+        fun refused(code: String?, isCorrectable: Boolean = false) {
+            val line = "trigger form $triggerId: not saved to the contact (${code.loggedCode})"
+            // The visitor has something to correct: nothing is broken.
+            if (isCorrectable) log.error(line) else log.failure(line)
+        }
         if (answers.isEmpty()) return emptyMap()
         try {
             val chatId = ask { chatId(destination) }
             val items = JSONArray(answers.map { (id, value) -> JSONObject().put("fieldId", id).put("value", value) })
             val reply = call("chat.trigger.collect.submit", "chatId" to chatId, "triggerId" to triggerId, "answers" to items)
-            if (!reply.flag("accepted")) refused(reply.text("errorCode"))
-            return ProactiveOpener.corrections(reply, answers)
+            val corrections = ProactiveOpener.corrections(reply, answers)
+            if (!reply.flag("accepted")) refused(reply.text("errorCode"), corrections.isNotEmpty())
+            return corrections
         } catch (error: SyncException) {
             if (error == SyncException.Offline) return null
             refused((error as? SyncException.Refused)?.code)
@@ -466,6 +478,15 @@ internal class Core(
     var consent: Boolean? = null
         private set
 
+    /** The answer of the previous launches has been read: from now on `null` means there was none. */
+    private var isConsentRead = false
+
+    /** Error reports follow the organization's switch and the storage consent, as in the web widget. */
+    private fun allowReports() {
+        val answer = consent
+        reports?.allow(if (answer == null && !isConsentRead) null else config?.allowsReports(answer))
+    }
+
     /** The message sound: `null` until the visitor chooses. */
     var sound: Boolean? = null
         set(value) {
@@ -512,6 +533,8 @@ internal class Core(
         withContext(Dispatchers.Main.immediate) {
             // Answered while the storage was being read: the answer is newer.
             if (consent == null) consent = answer
+            isConsentRead = true
+            allowReports()
             if (this@Core.sound == null && sound != null) this@Core.sound = sound == "true"
             if (!this@Core.translation.asked) this@Core.translation = TranslationState(translation)
             // After a logout these are the traces of the previous person.
@@ -740,6 +763,7 @@ internal class Core(
     fun setConsent(granted: Boolean, source: ConsentSource = ConsentSource.HOST_API) {
         val at = clock.now()
         consent = granted
+        allowReports()
         enqueue {
             val before = auth.consent
             auth.setConsent(granted)
@@ -784,7 +808,11 @@ internal class Core(
         if (new is Status.Refused) isSignInRequired = new.reason == AuthRefusal.Reason.SIGN_IN_REQUIRED
         // Settings that did not arrive without network are requested again along with the connection.
         if (new == Status.Open && config == null) loadConfig()
-        if (new is Status.Refused) log.error("sign-in refused: ${new.reason}") else log.info("connection: $new")
+        when {
+            new !is Status.Refused -> log.info("connection: $new")
+            new.reason == AuthRefusal.Reason.UNAVAILABLE -> log.failure("sign-in refused: ${new.reason}")
+            else -> log.error("sign-in refused: ${new.reason}")
+        }
         notify(Event.CHANGED)
     }
 
@@ -807,7 +835,10 @@ internal class Core(
                 storeChoices()
             }
             // The refusal reason goes to the log: the app learns it without a screen. The message text does not.
-            for ((id, why) in failures) if (id !in reportedFailures) log.error("message not sent: ${why.logged}")
+            for ((id, why) in failures) if (id !in reportedFailures) {
+                val line = "message not sent: ${why.logged}"
+                if (why.isExpected) log.error(line) else log.failure(line)
+            }
             reportedFailures = failures.keys
             if (change is SyncEngine.Change.Ephemeral) {
                 if (forgetting == 0) ephemeral.forEach { it(change.event) }
@@ -848,6 +879,7 @@ internal class Core(
                     config = api.config(appId)
                     clientRefusal = null
                     configLoadedAt = clock.elapsed()
+                    allowReports()
                 } catch (refused: ApiException.Unsupported) {
                     clientRefusal = refused.reason
                     log.error("chat is disabled for this client by the server, reason: ${refused.reason.loggedCode}")

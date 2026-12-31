@@ -139,7 +139,7 @@ internal class PushDevice(
             return log.info("push device not registered: request failed")
         }
         // The server's free text does not go to the log.
-        if (parseObject(reply.utf8())?.flag("success") != true) return log.error("push device not registered: refused")
+        if (parseObject(reply.utf8())?.flag("success") != true) return log.failure("push device not registered: refused")
         if (bound(sent, visitor)) log.info("push device registered, token ${if (sent.token == null) "not sent" else "sent"}")
     }
 

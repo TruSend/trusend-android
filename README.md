@@ -17,7 +17,7 @@ The package is not on Maven Central yet. Until it is, build a release from its s
 Android SDK:
 
 ```bash
-git clone --depth 1 --branch 0.1.2 https://github.com/TruSend/trusend-android
+git clone --depth 1 --branch 0.1.3 https://github.com/TruSend/trusend-android
 cd trusend-android
 ./gradlew :sdk:publishToMavenLocal
 ```
@@ -36,7 +36,7 @@ dependencyResolutionManagement {
 
 // build.gradle.kts of the app module
 dependencies {
-    implementation("ai.trusend:sdk:0.1.2")
+    implementation("ai.trusend:sdk:0.1.3")
 }
 ```
 
@@ -314,6 +314,15 @@ see [Push notifications](#push-notifications).
 
 Photos are sent without their metadata (location, camera, date), and videos without coordinates. Other files are sent
 as they are.
+
+When something fails inside the SDK or its server answers with an error, the SDK sends TruSend a short report: what
+failed (an internal name, an HTTP status or an error code), the SDK version, the OS version, the device model, your App
+ID and whether the app is a debug build. It names no visitor and no installation, carries nothing the visitor wrote, and
+neither the IP address nor a location is stored with it. A lost connection is not reported, crashes are not caught, and
+your app's own crash reporting is not touched. If consent is enabled for your organization, reports wait for the
+visitor's answer; after a refusal, by the visitor or by `setConsent(false)`, none are sent. The reports are kept by
+Sentry in the EU, one of the [subprocessors](https://trusend.ai/subprocessors) of TruSend. To turn them off, switch off
+**Send widget error reports** in the TruSend Portal: it covers the web widget and the apps.
 
 Images, files and Help Center articles are loaded without a disk cache. A file the visitor opened or picked to send
 stays in the cache folder of your app until the visitor changes, the next `configure`, or the system cleans it. An

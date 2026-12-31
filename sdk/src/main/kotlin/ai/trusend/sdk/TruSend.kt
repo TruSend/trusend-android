@@ -139,7 +139,7 @@ public object TruSend {
                 }
             }
         } catch (error: Exception) {
-            log.error("handlePush: ${error.javaClass.name}")
+            log.failure("handlePush: ${error.javaClass.name}")
         }
     }
 

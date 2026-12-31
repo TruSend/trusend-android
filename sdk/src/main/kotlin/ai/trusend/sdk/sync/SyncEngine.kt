@@ -6,6 +6,7 @@ import ai.trusend.sdk.asWhole
 import ai.trusend.sdk.encoded
 import ai.trusend.sdk.flag
 import ai.trusend.sdk.items
+import ai.trusend.sdk.loggedCode
 import ai.trusend.sdk.objects
 import ai.trusend.sdk.parseObject
 import ai.trusend.sdk.rsocket.RSocketException
@@ -44,7 +45,9 @@ internal sealed class SyncException(message: String) : Exception(message, null, 
  *
  * Runs on the SDK's serial dispatcher, the one of [scope]: no locks, but state may change across every suspension.
  */
-internal class SyncEngine(private val scope: CoroutineScope, private val clock: Clock, log: (String) -> Unit = {}) {
+internal class SyncEngine(
+    private val scope: CoroutineScope, private val clock: Clock, log: (String) -> Unit = {}, private val report: (String) -> Unit = {},
+) {
     sealed interface Change {
         /** The conversation list or unread counts. */
         data object Chats : Change
@@ -202,7 +205,7 @@ internal class SyncEngine(private val scope: CoroutineScope, private val clock: 
             updates.consumeEach { data ->
                 if (generation != this.generation) return
                 // A corrupted envelope is dropped, the stream lives on.
-                UpdateEnvelope.parse(data.utf8())?.let { event -> buffer?.add(event) ?: apply(event) }
+                UpdateEnvelope.parse(data.utf8())?.let { event -> buffer?.add(event) ?: apply(event) } ?: report("updates: unreadable event")
             }
         } catch (_: RSocketException) {
         }
@@ -252,7 +255,8 @@ internal class SyncEngine(private val scope: CoroutineScope, private val clock: 
             startPump()
         } catch (error: CancellationException) {
             throw error
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            noteFailure(error)
             // A connection drop closes everything itself; a refusal on a live connection is a reason to open a new one.
             if (generation == this.generation) channel.close()
         }
@@ -784,13 +788,24 @@ internal class SyncEngine(private val scope: CoroutineScope, private val clock: 
     private suspend fun call(route: String, body: JSONObject, generation: Int): JSONObject {
         val channel = channel
         if (channel == null || generation != this.generation) throw SyncException.Offline
-        val data = channel.request(route, body.encoded())
+        val data = try {
+            channel.request(route, body.encoded())
+        } catch (error: RSocketException.Remote) {
+            val refusal = error.error.gateway
+            if (refusal?.retryable != true && refusal?.code != "GATEWAY_AUTH_TOKEN_INVALID") report("$route: refused, ${refusal?.code.loggedCode}")
+            throw error
+        }
         if (generation != this.generation) throw SyncException.Offline
-        val reply = parseObject(data.utf8()) ?: throw SyncException.Malformed(route)
+        val reply = parseObject(data.utf8()) ?: throw SyncException.Malformed(route).also(::noteFailure)
         if (reply.opt("success") == false) {
             throw SyncException.Refused(route, listOf("errorCode", "code", "message").firstNotNullOfOrNull { reply.text(it) })
         }
         return reply
+    }
+
+    /** A refusal in the answer itself is left to whoever asked: most of them are ordinary. */
+    private fun noteFailure(error: Exception) {
+        if (error is SyncException.Malformed) report("${error.route}: unreadable response")
     }
 
     /** Response events in stream envelopes. A corrupted envelope is skipped, as in the stream. */

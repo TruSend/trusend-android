@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "ai.trusend"
-version = "0.1.2"
+version = "0.1.3"
 
 android {
     namespace = "ai.trusend.sdk"

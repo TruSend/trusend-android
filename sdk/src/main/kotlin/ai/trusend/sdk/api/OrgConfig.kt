@@ -23,6 +23,16 @@ internal class OrgConfig(
         Consent(it?.flag("enabled") ?: false, it?.text("privacyPolicyUrl") ?: "", it?.text("text") ?: "")
     }
 
+    /** The organization's switch for error reports, shared with the web widget. A missing field means on. */
+    val errorReportingEnabled: Boolean = json.optJSONObject("general")?.opt("errorReportingEnabled") != false
+
+    /**
+     * Whether error reports may be sent. `null`: the visitor has not answered the consent banner yet.
+     *
+     * @param answer the storage consent; `null` until the visitor or the app has decided.
+     */
+    fun allowsReports(answer: Boolean?): Boolean? = if (!errorReportingEnabled) false else answer ?: if (consent.enabled) null else true
+
     companion object {
         /** djb2 over UTF-16 units in base36, as in the web widget and on the server. */
         fun consentHash(text: String): String = text.fold(5381) { hash, unit -> (hash * 33) xor unit.code }.toUInt().toString(36)

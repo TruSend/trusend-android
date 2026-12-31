@@ -54,6 +54,9 @@ internal data class OutgoingMessage(
         /** Not sent while the server remembers `clientMessageId`: further retries only on a person's command. */
         data object Expired : Failure
 
+        /** Caused by the visitor or the network, not by the SDK or its server. */
+        val isExpected: Boolean get() = this !is Refused || code == "SENSITIVE_DATA_DETECTED"
+
         val logged: String
             get() = when (this) {
                 is Refused -> "refused, ${code.loggedCode}"

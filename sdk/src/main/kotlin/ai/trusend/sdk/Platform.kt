@@ -18,6 +18,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.net.ConnectivityManager
@@ -45,10 +46,12 @@ internal fun createCore(context: Context, appId: String, options: TruSendOptions
     }
     log.info("app origin: $origin")
     val client = PublicApi.client()
+    val snapshot = appContext(context)
+    log.reports = ErrorReports.over(client, appId, snapshot, context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
     return Core(
-        appId, options, log, PublicApi(client, origin), KeystoreStore(storage(context, appId)),
+        appId, options, log, PublicApi(client, origin, report = log::report), KeystoreStore(storage(context, appId)),
         Clock(System::currentTimeMillis, SystemClock::elapsedRealtime),
-        serial = Dispatchers.Default.limitedParallelism(1), host = Dispatchers.IO, appContext = appContext(context),
+        serial = Dispatchers.Default.limitedParallelism(1), host = Dispatchers.IO, appContext = snapshot,
         makeTransport = { OkHttpTransport(client, Core.GATEWAY, origin) },
         ready = { awaitUnlock(context) }, onUnread = onUnread,
         eraseFiles = { isStart ->

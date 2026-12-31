@@ -4,13 +4,33 @@ import android.util.Log
 import java.util.Date
 
 /**
- * SDK log: a level and the app's callback. The SDK sends no telemetry of its own.
+ * SDK log: a level and the app's callback.
  * Records never contain tokens, message text or email addresses: they are not passed here.
  */
 internal class Log {
     @Volatile var level: LogLevel = LogLevel.ERROR
 
     @Volatile var sink: ((LogEntry) -> Unit)? = null
+
+    /** Where failures go besides the log. Absent in tests. */
+    @Volatile var reports: ErrorReports? = null
+
+    /**
+     * The SDK or its server failed: a line in the log and a report to TruSend. What the visitor, the network or the app has
+     * caused is an ordinary record.
+     */
+    fun failure(message: String) {
+        error(message)
+        report(message)
+    }
+
+    /**
+     * A failure whose line in the log is written by whoever made the request, or not at all. The level of the log is the
+     * app's business and does not matter here.
+     */
+    fun report(message: String) {
+        reports?.add(message)
+    }
 
     fun error(message: String) = write(LogLevel.ERROR, message)
 

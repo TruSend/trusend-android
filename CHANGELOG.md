@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.3
+
+- Errors of the SDK and of its server are reported to TruSend: what failed, the SDK and OS version and the device
+  model, with nothing about the visitor. The reports follow storage consent and are turned off in the TruSend Portal
+- **Google Play:** in the data safety form add the purpose **Analytics** to **Diagnostics**, see
+  [the answers](docs/data-safety.md)
+- The R8 rules of the SDK keep the names of its classes, about 16 KB in a minified app
+
 ## 0.1.2
 
 - `TruSendOptions(theme = …)` shows the chat light or dark whatever the TruSend Portal and the device say
